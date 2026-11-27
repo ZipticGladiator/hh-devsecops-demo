@@ -1,0 +1,12 @@
+# Copy to .github/dependabot.yml. Dependabot then opens pull requests to
+# update npm packages and GitHub Actions (including SHA pins) every week.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

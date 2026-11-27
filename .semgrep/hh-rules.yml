@@ -1,0 +1,27 @@
+# Custom Semgrep rules for the HH Notes demo. Writing your own rules is a
+# normal part of AppSec work: public rulesets don't know your codebase.
+rules:
+  - id: hh-express-command-injection
+    mode: taint
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      User input from the request reaches a shell command. An attacker can
+      add `;` or `&&` and run their own commands. Use execFile() with an
+      argument array and validate the input instead.
+    metadata:
+      cwe: "CWE-78: OS Command Injection"
+      owasp: "A03:2021 - Injection"
+    pattern-sources:
+      - pattern-either:
+          - pattern: $REQ.query
+          - pattern: $REQ.body
+          - pattern: $REQ.params
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: exec($CMD, ...)
+              - pattern: execSync($CMD, ...)
+              - pattern: $CP.exec($CMD, ...)
+              - pattern: $CP.execSync($CMD, ...)
+          - focus-metavariable: $CMD

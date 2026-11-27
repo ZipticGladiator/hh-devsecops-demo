@@ -1,0 +1,19 @@
+{
+  "name": "hh-devsecops-demo",
+  "version": "1.0.0",
+  "description": "HH Notes API: a deliberately vulnerable app for the Hacking Hub DevSecOps live demo",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "lodash": "4.17.15"
+  },
+  "license": "MIT"
+}
