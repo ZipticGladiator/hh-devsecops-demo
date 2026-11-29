@@ -1,6 +1,7 @@
-// FLAW 1 (secrets): a hard-coded API key. This one is fake, but the
-// pattern is exactly what leaks real keys to GitHub every day.
-const paymentsApiKey = "hh_live_9f3Kq2LmX8vR4tZ7wB1nC6yD0sE5uA";
+// FIX 1 (secrets): the key comes from the environment (a GitHub secret in
+// Actions, a secrets manager in production). The old key is in Git history,
+// so in real life you also rotate it.
+const paymentsApiKey = process.env.PAYMENTS_API_KEY;
 
 export const config = {
   serviceName: 'hh-notes',

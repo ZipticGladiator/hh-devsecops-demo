@@ -1,21 +1,15 @@
-// HH Notes API: a deliberately vulnerable demo app for the Hacking Hub
-// DevSecOps live session. DO NOT deploy this anywhere real.
-//
-// Planted flaws (the pipeline should catch every one):
-//   1. Hard-coded API key        -> src/config.js     (secrets scanning)
-//   2. Command injection         -> GET /api/ping     (SAST)
-//   3. Reflected XSS             -> GET /hello        (SAST)
-//   4. Vulnerable lodash         -> package.json      (SCA)
-//   5. Old base image            -> Dockerfile        (container scan)
-//   6. No security headers       -> every response    (DAST)
+// HH Notes API, FIXED version. Compare with src/server.js to see each fix.
 
 import express from 'express';
+import helmet from 'helmet';
 import _ from 'lodash';
-import { exec } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { config } from './config.js';
 
 export const app = express();
+// FIX 6 (DAST): security headers (CSP, X-Content-Type-Options, ...) and no X-Powered-By.
+app.use(helmet());
 app.use(express.json());
 
 const notes = [];
@@ -44,21 +38,23 @@ app.get('/api/notes', (req, res) => {
 });
 
 app.post('/api/notes', (req, res) => {
-  // FLAW 4 (SCA): lodash 4.17.15 merge() is vulnerable to prototype pollution.
+  // FIX 4 (SCA): lodash upgraded to a patched version in package.json.
   const note = _.merge({ title: 'Untitled', body: '', createdAt: new Date().toISOString() }, req.body);
   notes.push(note);
   res.status(201).json(note);
 });
 
 app.get('/hello', (req, res) => {
-  // FLAW 3 (SAST): user input written straight into HTML -> reflected XSS.
-  res.send(`<h1>Hello ${req.query.name}</h1>`);
+  // FIX 3 (SAST): send plain text, so the browser never renders it as HTML.
+  // (helmet's X-Content-Type-Options: nosniff stops it guessing otherwise.)
+  res.type('text/plain').send(`Hello ${req.query.name}`);
 });
 
 app.get('/api/ping', (req, res) => {
-  // FLAW 2 (SAST): user input passed to a shell -> command injection.
-  // Try: /api/ping?host=127.0.0.1;cat%20/etc/passwd
-  exec(`ping -c 1 ${req.query.host}`, (err, stdout) => {
+  // FIX 2 (SAST): validate the input and run ping without a shell.
+  const host = String(req.query.host || '');
+  if (!/^[a-zA-Z0-9.-]{1,253}$/.test(host)) return res.status(400).json({ error: 'invalid host' });
+  execFile('ping', ['-c', '1', host], (err, stdout) => {
     if (err) return res.status(500).json({ error: 'ping failed' });
     res.type('text/plain').send(stdout);
   });
